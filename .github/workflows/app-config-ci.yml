@@ -11,6 +11,7 @@ on:
       - "package-lock.json"
       - "App.tsx"
       - "src/**"
+      - "server/**"
       - "plugins/**"
       - ".github/workflows/app-config-ci.yml"
   pull_request:
@@ -80,3 +81,6 @@ jobs:
 
       - name: TypeScript check
         run: npx tsc --noEmit
+
+      - name: Validate local Hermes bridge syntax
+        run: node --check server/gateway-bridge.mjs
