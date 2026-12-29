@@ -1,133 +1,225 @@
-import { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import GoalChat from './src/GoalChat';
 import {
-  SafeAreaView,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-  Pressable,
+  SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View,
+  Pressable, TextInput, KeyboardAvoidingView, Platform,
 } from 'react-native';
 
-const shortcuts = [
-  { icon: '⌕', title: 'Deep Research', subtitle: 'তথ্য খুঁজুন ও বিশ্লেষণ করুন', status: 'শিগগিরই' },
-  { icon: '</>', title: 'Coding Agent', subtitle: 'কোড লিখুন ও সমস্যা সমাধান করুন', status: 'শিগগিরই' },
-  { icon: '♫', title: 'Voice Assistant', subtitle: 'কথা বলে AI ব্যবহার করুন', status: 'শিগগিরই' },
-  { icon: '◷', title: 'Automations', subtitle: 'কাজের সময়সূচি ও রিমাইন্ডার', status: 'শিগগিরই' },
+type Task = { id: string; title: string; done: boolean };
+type Goal = { id: string; title: string; category: string; color: string; tasks: Task[] };
+
+const initialGoals: Goal[] = [
+  { id: '1', title: 'Learn Software Development', category: 'Learning', color: '#75A7FF', tasks: [
+    { id: '1a', title: 'Study React Native for 30 minutes', done: true },
+    { id: '1b', title: 'Build one app screen', done: false },
+    { id: '1c', title: 'Review yesterday’s code', done: false },
+  ]},
+  { id: '2', title: 'Daily Fitness', category: 'Health', color: '#5DD6B0', tasks: [
+    { id: '2a', title: 'Walk for 20 minutes', done: true },
+    { id: '2b', title: 'Drink enough water', done: false },
+  ]},
+  { id: '3', title: 'Read More Books', category: 'Personal', color: '#B69CFF', tasks: [
+    { id: '3a', title: 'Read 10 pages', done: false },
+    { id: '3b', title: 'Write a short summary', done: false },
+  ]},
 ];
 
+const C = {
+  bg: '#08111F', panel: '#111E30', panel2: '#172840', line: '#263B56',
+  text: '#F4F7FC', muted: '#9AACC3', blue: '#75A7FF', mint: '#5DD6B0',
+  purple: '#B69CFF', orange: '#FFBE78',
+};
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('হোম');
+  const [tab, setTab] = useState('Home');
+  const [goals, setGoals] = useState<Goal[]>(initialGoals);
+  const [newGoal, setNewGoal] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [history, setHistory] = useState<number[]>([2, 3, 2, 4, 3, 5, 2]);
+
+  const allTasks = goals.flatMap(g => g.tasks);
+  const doneTasks = allTasks.filter(t => t.done).length;
+  const percent = allTasks.length ? Math.round(doneTasks / allTasks.length * 100) : 0;
+  const todayTasks = goals.flatMap(g => g.tasks.filter(t => !t.done).map(t => ({ ...t, goal: g.title, goalId: g.id }))).slice(0, 4);
+  const completedToday = doneTasks;
+
+  const toggleTask = (goalId: string, taskId: string) => {
+    setGoals(current => current.map(g => g.id !== goalId ? g : {
+      ...g, tasks: g.tasks.map(t => t.id !== taskId ? t : { ...t, done: !t.done }),
+    }));
+    setHistory(current => [...current.slice(-6), Math.min(6, doneTasks + 1)]);
+  };
+
+  const addGoal = () => {
+    const title = newGoal.trim();
+    if (!title) return;
+    setGoals(current => [...current, {
+      id: String(Date.now()), title, category: 'Personal', color: C.blue,
+      tasks: [{ id: String(Date.now()) + 'a', title: 'Define the first small step', done: false }],
+    }]);
+    setNewGoal('');
+    setShowAdd(false);
+    setTab('Goals');
+  };
+
+  const greeting = useMemo(() => {
+    const h = new Date().getHours();
+    return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  }, []);
+
+  const Header = () => (
+    <View style={s.header}>
+      <View>
+        <Text style={s.kicker}>YOUR PERSONAL GOAL COMPANION</Text>
+        <Text style={s.brand}>GOAL <Text style={{ color: C.blue }}>AI</Text></Text>
+      </View>
+      <Pressable style={s.avatar} onPress={() => setTab('Profile')}><Text style={s.avatarText}>G</Text></Pressable>
+    </View>
+  );
+
+  const SectionTitle = ({ title, action, onPress }: { title: string; action?: string; onPress?: () => void }) => (
+    <View style={s.sectionHead}><Text style={s.sectionTitle}>{title}</Text>
+      {!!action && <Pressable onPress={onPress}><Text style={s.action}>{action}</Text></Pressable>}
+    </View>
+  );
+
+  const Home = () => (
+    <>
+      <View style={s.welcome}>
+        <Text style={s.greeting}>{greeting} 👋</Text>
+        <Text style={s.heroTitle}>Small steps. Big progress.</Text>
+        <Text style={s.heroSub}>আজকের ছোট ছোট কাজগুলোই আপনাকে লক্ষ্যের কাছে নিয়ে যাবে।</Text>
+        <View style={s.progressRow}>
+          <View style={s.ring}><Text style={s.ringNumber}>{percent}%</Text><Text style={s.ringLabel}>DONE</Text></View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.whiteStrong}>তুমি দারুণ এগোচ্ছো!</Text>
+            <Text style={s.mutedSmall}>{doneTasks} of {allTasks.length} tasks completed</Text>
+            <View style={s.track}><View style={[s.fill, { width: percent + '%' }]} /></View>
+            <Text style={s.mutedTiny}>Keep your momentum going ✨</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={s.statsRow}>
+        <View style={s.statCard}><Text style={s.statIcon}>🎯</Text><Text style={s.statValue}>{goals.length}</Text><Text style={s.statLabel}>Active goals</Text></View>
+        <View style={s.statCard}><Text style={s.statIcon}>⚡</Text><Text style={s.statValue}>7 days</Text><Text style={s.statLabel}>Current streak</Text></View>
+        <View style={s.statCard}><Text style={s.statIcon}>✓</Text><Text style={s.statValue}>{doneTasks}</Text><Text style={s.statLabel}>Tasks done</Text></View>
+      </View>
+
+      <SectionTitle title="Today's priorities" action="View all" onPress={() => setTab('Goals')} />
+      <View style={s.card}>
+        {todayTasks.length === 0 ? <Text style={s.muted}>সব কাজ শেষ! আজকের জন্য অসাধারণ কাজ করেছেন। 🎉</Text> :
+          todayTasks.map((task, i) => (
+            <Pressable key={task.id} style={[s.taskRow, i > 0 && s.topLine]} onPress={() => toggleTask(task.goalId, task.id)}>
+              <View style={s.emptyCheck}><Text style={s.checkText}>✓</Text></View>
+              <View style={{ flex: 1 }}><Text style={s.taskTitle}>{task.title}</Text><Text style={s.taskMeta}>{task.goal}</Text></View>
+              <Text style={s.chevron}>›</Text>
+            </Pressable>
+          ))}
+      </View>
+
+      <SectionTitle title="Your active goals" action="See all" onPress={() => setTab('Goals')} />
+      {goals.slice(0, 3).map(g => <GoalCard key={g.id} goal={g} onToggle={toggleTask} />)}
+
+      <SectionTitle title="This week" action="Progress" onPress={() => setTab('Progress')} />
+      <View style={s.card}>
+        <View style={s.chartHead}><Text style={s.whiteStrong}>Task activity</Text><Text style={s.mutedSmall}>Last 7 days</Text></View>
+        <View style={s.chart}>
+          {history.map((v, i) => <View key={i} style={s.barCol}>
+            <View style={[s.bar, { height: 12 + v * 12, backgroundColor: i === 6 ? C.blue : '#355174' }]} />
+            <Text style={s.day}>{['M','T','W','T','F','S','S'][i]}</Text>
+          </View>)}
+        </View>
+      </View>
+      <View style={s.coachBanner}>
+        <View style={{ flex: 1 }}><Text style={s.coachKicker}>AI GOAL COACH</Text><Text style={s.coachTitle}>Need a little direction?</Text><Text style={s.coachSub}>Turn your big goal into a simple action plan.</Text></View>
+        <Pressable style={s.coachButton} onPress={() => setTab('Coach')}><Text style={s.coachButtonText}>Ask AI →</Text></Pressable>
+      </View>
+    </>
+  );
+
+  const Goals = () => (
+    <>
+      <View style={s.pageIntro}><Text style={s.pageTitle}>Your goals</Text><Text style={s.pageSub}>একটি করে পদক্ষেপ, প্রতিদিন একটু উন্নতি।</Text></View>
+      <Pressable style={s.addButton} onPress={() => setShowAdd(v => !v)}><Text style={s.addButtonText}>＋  Create a new goal</Text></Pressable>
+      {showAdd && <View style={s.card}>
+        <Text style={s.fieldLabel}>What do you want to achieve?</Text>
+        <TextInput value={newGoal} onChangeText={setNewGoal} placeholder="e.g. Learn English" placeholderTextColor="#71849D" style={s.input} />
+        <Pressable style={s.primaryButton} onPress={addGoal}><Text style={s.primaryText}>Create goal</Text></Pressable>
+      </View>}
+      {goals.map(g => <GoalCard key={g.id} goal={g} onToggle={toggleTask} expanded />)}
+    </>
+  );
+
+  const Progress = () => (
+    <>
+      <View style={s.pageIntro}><Text style={s.pageTitle}>Your progress</Text><Text style={s.pageSub}>Consistency beats perfection.</Text></View>
+      <View style={s.bigStat}><Text style={s.kicker}>OVERALL COMPLETION</Text><Text style={s.bigPercent}>{percent}%</Text><View style={s.track}><View style={[s.fill, { width: percent + '%' }]} /></View><Text style={s.mutedSmall}>{doneTasks} completed out of {allTasks.length} tasks</Text></View>
+      <SectionTitle title="Weekly activity" />
+      <View style={s.card}><View style={s.chart}>{history.map((v,i)=><View key={i} style={s.barCol}><Text style={s.barValue}>{v}</Text><View style={[s.bar,{height:16+v*15,backgroundColor:i===6?C.blue:'#355174'}]}/><Text style={s.day}>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</Text></View>)}</View></View>
+      <SectionTitle title="Goal breakdown" />
+      {goals.map(g => <GoalCard key={g.id} goal={g} onToggle={toggleTask} />)}
+    </>
+  );
+
+  const Profile = () => (
+    <>
+      <View style={s.pageIntro}><Text style={s.pageTitle}>Profile</Text><Text style={s.pageSub}>Your personal space.</Text></View>
+      <View style={[s.card,{alignItems:'center',padding:28}]}><View style={[s.avatar,{width:70,height:70,borderRadius:24,marginBottom:12}]}><Text style={{color:C.blue,fontSize:28,fontWeight:'900'}}>G</Text></View><Text style={s.whiteStrong}>Goal AI User</Text><Text style={s.mutedSmall}>Your goals, your journey.</Text></View>
+      {['Account settings','Notifications & reminders','Appearance','Privacy','Help & support'].map((x,i)=><View key={x} style={[s.card,s.menuRow]}><Text style={s.menuIcon}>{['⚙','🔔','◐','♢','?'][i]}</Text><Text style={s.taskTitle}>{x}</Text><Text style={s.chevron}>›</Text></View>)}
+      <Text style={s.footerNote}>GOAL AI • Build a life you’re proud of.</Text>
+    </>
+  );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar barStyle="light-content" backgroundColor="#080D19" />
-      <View style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.eyebrow}>YOUR PERSONAL AI</Text>
-              <Text style={styles.brand}>GOAL <Text style={styles.brandAccent}>JARVIS</Text></Text>
-            </View>
-            <View style={styles.avatar}><Text style={styles.avatarText}>G</Text></View>
-          </View>
-
-          <View style={styles.hero}>
-            <Text style={styles.heroLabel}>স্বাগতম</Text>
-            <Text style={styles.heroTitle}>আজ কী করতে চান?</Text>
-            <Text style={styles.heroText}>আপনার ব্যক্তিগত AI সহকারী, এক জায়গায়।</Text>
-            <Pressable style={styles.chatButton} onPress={() => setActiveTab('চ্যাট')}>
-              <Text style={styles.chatButtonText}>✦  AI চ্যাট শুরু করুন</Text>
-              <Text style={styles.arrow}>→</Text>
-            </Pressable>
-            <Text style={styles.note}>AI Chat-এর জন্য Termux Hermes bridge চালু করুন</Text>
-          </View>
-
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>আপনার টুলস</Text>
-            <Text style={styles.sectionHint}>৪টি মডিউল</Text>
-          </View>
-
-          <View style={styles.grid}>
-            {shortcuts.map((item) => (
-              <Pressable
-                key={item.title}
-                style={styles.toolCard}
-                onPress={() => setActiveTab(item.title)}
-              >
-                <View style={styles.toolTop}>
-                  <View style={styles.toolIcon}><Text style={styles.toolIconText}>{item.icon}</Text></View>
-                  <Text style={styles.comingSoon}>{item.status}</Text>
-                </View>
-                <Text style={styles.toolTitle}>{item.title}</Text>
-                <Text style={styles.toolSubtitle}>{item.subtitle}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <View style={styles.progressCard}>
-            <Text style={styles.progressLabel}>PROJECT STATUS</Text>
-            <Text style={styles.progressTitle}>Goal Jarvis তৈরি হচ্ছে</Text>
-            <Text style={styles.progressText}>প্রথম ধাপ: মোবাইল ড্যাশবোর্ড প্রস্তুত করা। AI Chat screen ও local Hermes Gateway bridge যুক্ত হয়েছে।</Text>
-            <View style={styles.progressTrack}><View style={styles.progressFill} /></View>
-            <Text style={styles.progressFoot}>ধাপে ধাপে নতুন ফিচার যোগ হবে</Text>
-          </View>
+    <SafeAreaView style={s.safe}>
+      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+          <Header />
+          {tab === 'Home' && <Home />}
+          {tab === 'Goals' && <Goals />}
+          {tab === 'Progress' && <Progress />}
+          {tab === 'Profile' && <Profile />}
+          {tab === 'Coach' && <View style={s.coachScreen}><View style={s.pageIntro}><Text style={s.pageTitle}>AI Goal Coach</Text><Text style={s.pageSub}>আপনার লক্ষ্য নিয়ে কথা বলুন, পরবর্তী পদক্ষেপ ঠিক করুন।</Text></View><View style={s.chatWrap}><GoalChat /></View></View>}
         </ScrollView>
-
-        <View style={[styles.chatOverlay, { display: activeTab === 'চ্যাট' ? 'flex' : 'none' }]}><GoalChat /></View>
-
-        <View style={styles.bottomBar}>
-          {['হোম', 'চ্যাট', 'প্রোফাইল'].map((tab) => (
-            <Pressable key={tab} style={styles.tab} onPress={() => setActiveTab(tab)}>
-              <Text style={[styles.tabText, activeTab === tab && styles.tabActive]}>{tab}</Text>
+        <View style={s.bottomBar}>
+          {[['Home','⌂'],['Goals','◎'],['Coach','✦'],['Progress','▥'],['Profile','○']].map(([name,icon])=>(
+            <Pressable key={name} style={s.navItem} onPress={()=>setTab(name)}>
+              <Text style={[s.navIcon,tab===name&&s.navActive]}>{icon}</Text>
+              <Text style={[s.navLabel,tab===name&&s.navActive]}>{name}</Text>
             </Pressable>
           ))}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#080D19' },
-  screen: { flex: 1, backgroundColor: '#080D19' },
-  content: { padding: 22, paddingBottom: 28 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 28 },
-  eyebrow: { color: '#8290AA', fontSize: 10, letterSpacing: 2.2, fontWeight: '700' },
-  brand: { color: '#F4F7FC', fontSize: 23, fontWeight: '900', letterSpacing: 1.5, marginTop: 4 },
-  brandAccent: { color: '#63E6BE' },
-  avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#17263A', borderWidth: 1, borderColor: '#2A405A', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#63E6BE', fontSize: 18, fontWeight: '800' },
-  hero: { backgroundColor: '#13243A', borderRadius: 24, padding: 22, borderWidth: 1, borderColor: '#29435C', marginBottom: 28 },
-  heroLabel: { color: '#63E6BE', fontSize: 13, fontWeight: '700', marginBottom: 8 },
-  heroTitle: { color: '#FFFFFF', fontSize: 27, fontWeight: '800' },
-  heroText: { color: '#B7C5D8', fontSize: 14, marginTop: 8, marginBottom: 20 },
-  chatButton: { backgroundColor: '#63E6BE', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chatButtonText: { color: '#082019', fontSize: 15, fontWeight: '800' },
-  arrow: { color: '#082019', fontSize: 22, fontWeight: '700' },
-  note: { color: '#8EA0B8', fontSize: 11, marginTop: 12 },
-  sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  sectionTitle: { color: '#F4F7FC', fontSize: 18, fontWeight: '800' },
-  sectionHint: { color: '#8290AA', fontSize: 12 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginBottom: 24 },
-  toolCard: { width: '48.3%', minHeight: 142, backgroundColor: '#111B2B', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#24344A' },
-  toolTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15 },
-  toolIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#1C3442', alignItems: 'center', justifyContent: 'center' },
-  toolIconText: { color: '#63E6BE', fontSize: 17, fontWeight: '800' },
-  comingSoon: { color: '#A8B5C8', fontSize: 9, backgroundColor: '#202D40', paddingHorizontal: 7, paddingVertical: 4, borderRadius: 8 },
-  toolTitle: { color: '#F4F7FC', fontSize: 14, fontWeight: '800', marginBottom: 6 },
-  toolSubtitle: { color: '#98A8BE', fontSize: 11, lineHeight: 16 },
-  progressCard: { backgroundColor: '#111B2B', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#24344A' },
-  progressLabel: { color: '#63E6BE', fontSize: 10, letterSpacing: 1.8, fontWeight: '800' },
-  progressTitle: { color: '#F4F7FC', fontSize: 17, fontWeight: '800', marginTop: 8 },
-  progressText: { color: '#A8B5C8', fontSize: 12, lineHeight: 18, marginTop: 6 },
-  progressTrack: { height: 6, backgroundColor: '#29374A', borderRadius: 6, marginTop: 16, overflow: 'hidden' },
-  progressFill: { width: '20%', height: 6, backgroundColor: '#63E6BE', borderRadius: 6 },
-  progressFoot: { color: '#8290AA', fontSize: 10, marginTop: 8 },
-  chatOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 62, zIndex: 10 },
-  bottomBar: { height: 62, borderTopWidth: 1, borderTopColor: '#1D2A3D', backgroundColor: '#0D1523', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
-  tab: { paddingHorizontal: 20, paddingVertical: 10 },
-  tabText: { color: '#7F8DA3', fontSize: 12, fontWeight: '600' },
-  tabActive: { color: '#63E6BE', fontWeight: '900' },
+function GoalCard({ goal, onToggle, expanded = false }: { goal: Goal; onToggle: (goalId: string, taskId: string) => void; expanded?: boolean }) {
+  const done = goal.tasks.filter(t=>t.done).length;
+  const pct = goal.tasks.length ? Math.round(done/goal.tasks.length*100) : 0;
+  return <View style={s.goalCard}>
+    <View style={s.goalTop}><View style={[s.goalDot,{backgroundColor:goal.color}]} /><View style={{flex:1}}><Text style={s.goalTitle}>{goal.title}</Text><Text style={s.goalCategory}>{goal.category}</Text></View><Text style={s.goalPct}>{pct}%</Text></View>
+    <View style={s.track}><View style={[s.fill,{width:pct+'%',backgroundColor:goal.color}]} /></View>
+    <Text style={s.goalMeta}>{done} of {goal.tasks.length} steps completed</Text>
+    {(expanded || goal.tasks.some(t=>!t.done)) && goal.tasks.map(t=><Pressable key={t.id} style={s.goalTask} onPress={()=>onToggle(goal.id,t.id)}><View style={[s.smallCheck,t.done&&{backgroundColor:goal.color,borderColor:goal.color}]}><Text style={{color:C.bg,fontSize:10,fontWeight:'900'}}>{t.done?'✓':''}</Text></View><Text style={[s.goalTaskText,t.done&&s.taskDone]}>{t.title}</Text></Pressable>)}
+  </View>;
+}
+
+const s = StyleSheet.create({
+  safe:{flex:1,backgroundColor:C.bg}, screen:{flex:1,backgroundColor:C.bg}, content:{paddingHorizontal:20,paddingTop:12,paddingBottom:28},
+  header:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:24}, kicker:{color:C.muted,fontSize:9,letterSpacing:1.6,fontWeight:'800'}, brand:{color:C.text,fontSize:25,fontWeight:'900',letterSpacing:1.2,marginTop:4},
+  avatar:{width:44,height:44,borderRadius:15,backgroundColor:C.panel2,borderWidth:1,borderColor:C.line,alignItems:'center',justifyContent:'center'},avatarText:{color:C.blue,fontSize:18,fontWeight:'900'},
+  welcome:{backgroundColor:'#142944',borderRadius:24,padding:20,borderWidth:1,borderColor:'#294667',marginBottom:16},greeting:{color:C.blue,fontSize:13,fontWeight:'800'},heroTitle:{color:C.text,fontSize:24,fontWeight:'900',marginTop:8},heroSub:{color:'#B3C3D8',fontSize:12,lineHeight:19,marginTop:7},
+  progressRow:{flexDirection:'row',alignItems:'center',gap:17,marginTop:22},ring:{width:82,height:82,borderRadius:41,borderWidth:6,borderColor:C.mint,alignItems:'center',justifyContent:'center'},ringNumber:{color:C.text,fontSize:20,fontWeight:'900'},ringLabel:{color:C.muted,fontSize:8,letterSpacing:1,fontWeight:'800'},whiteStrong:{color:C.text,fontSize:14,fontWeight:'800'},mutedSmall:{color:C.muted,fontSize:10,marginTop:5},mutedTiny:{color:C.muted,fontSize:9,marginTop:7},
+  track:{height:6,backgroundColor:'#2B3D55',borderRadius:9,overflow:'hidden',marginTop:11},fill:{height:6,backgroundColor:C.mint,borderRadius:9},statsRow:{flexDirection:'row',gap:9,marginBottom:24},statCard:{flex:1,backgroundColor:C.panel,borderRadius:16,padding:12,borderWidth:1,borderColor:C.line},statIcon:{fontSize:15},statValue:{color:C.text,fontSize:16,fontWeight:'900',marginTop:7},statLabel:{color:C.muted,fontSize:9,marginTop:3},
+  sectionHead:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:5,marginBottom:12},sectionTitle:{color:C.text,fontSize:16,fontWeight:'900'},action:{color:C.blue,fontSize:11,fontWeight:'800'},
+  card:{backgroundColor:C.panel,borderRadius:18,padding:15,borderWidth:1,borderColor:C.line,marginBottom:22},taskRow:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:11},topLine:{borderTopWidth:1,borderTopColor:C.line},emptyCheck:{width:21,height:21,borderRadius:7,borderWidth:1.5,borderColor:'#536A85',alignItems:'center',justifyContent:'center'},checkText:{color:C.mint,fontSize:12},taskTitle:{color:C.text,fontSize:12,fontWeight:'700'},taskMeta:{color:C.muted,fontSize:9,marginTop:4},chevron:{color:C.muted,fontSize:23},
+  goalCard:{backgroundColor:C.panel,borderRadius:18,padding:15,borderWidth:1,borderColor:C.line,marginBottom:12},goalTop:{flexDirection:'row',alignItems:'center',gap:10},goalDot:{width:10,height:10,borderRadius:5},goalTitle:{color:C.text,fontSize:13,fontWeight:'800'},goalCategory:{color:C.muted,fontSize:9,marginTop:3},goalPct:{color:C.text,fontSize:13,fontWeight:'900'},goalMeta:{color:C.muted,fontSize:9,marginTop:7},goalTask:{flexDirection:'row',alignItems:'center',gap:9,marginTop:12},smallCheck:{width:18,height:18,borderRadius:6,borderWidth:1,borderColor:'#536A85',alignItems:'center',justifyContent:'center'},goalTaskText:{color:'#C7D3E2',fontSize:10,flex:1},taskDone:{color:'#71849D',textDecorationLine:'line-through'},
+  chartHead:{flexDirection:'row',justifyContent:'space-between'},chart:{height:130,flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around',paddingTop:15},barCol:{alignItems:'center',justifyContent:'flex-end',flex:1,height:'100%'},bar:{width:15,borderRadius:6,marginTop:'auto'},day:{color:C.muted,fontSize:9,marginTop:8},barValue:{color:C.muted,fontSize:9,marginBottom:4},
+  coachBanner:{backgroundColor:'#1A2D49',borderRadius:18,padding:16,flexDirection:'row',alignItems:'center',gap:10,marginBottom:12,borderWidth:1,borderColor:'#304A6D'},coachKicker:{color:C.blue,fontSize:9,fontWeight:'900',letterSpacing:1.3},coachTitle:{color:C.text,fontSize:14,fontWeight:'900',marginTop:6},coachSub:{color:C.muted,fontSize:10,marginTop:4},coachButton:{backgroundColor:C.blue,borderRadius:12,paddingHorizontal:13,paddingVertical:11},coachButtonText:{color:'#091426',fontSize:10,fontWeight:'900'},
+  pageIntro:{marginBottom:20},pageTitle:{color:C.text,fontSize:26,fontWeight:'900'},pageSub:{color:C.muted,fontSize:12,marginTop:6},addButton:{backgroundColor:C.blue,borderRadius:14,padding:15,alignItems:'center',marginBottom:15},addButtonText:{color:'#071426',fontSize:13,fontWeight:'900'},fieldLabel:{color:C.text,fontSize:11,fontWeight:'800',marginBottom:8},input:{backgroundColor:'#0B1728',borderWidth:1,borderColor:C.line,borderRadius:12,padding:12,color:C.text,fontSize:13},primaryButton:{backgroundColor:C.mint,borderRadius:12,padding:13,alignItems:'center',marginTop:12},primaryText:{color:'#062019',fontSize:12,fontWeight:'900'},
+  bigStat:{backgroundColor:'#142944',borderRadius:20,padding:20,borderWidth:1,borderColor:'#294667',marginBottom:20},bigPercent:{color:C.text,fontSize:42,fontWeight:'900',marginTop:8},menuRow:{flexDirection:'row',alignItems:'center',gap:12,marginBottom:10},menuIcon:{color:C.blue,fontSize:17,width:25},footerNote:{color:C.muted,fontSize:10,textAlign:'center',marginTop:20,marginBottom:20},
+  coachScreen:{flex:1,minHeight:500},chatWrap:{height:560,backgroundColor:C.panel,borderRadius:18,overflow:'hidden',borderWidth:1,borderColor:C.line},bottomBar:{height:68,backgroundColor:'#0D1929',borderTopWidth:1,borderTopColor:C.line,flexDirection:'row',justifyContent:'space-around',alignItems:'center'},navItem:{alignItems:'center',justifyContent:'center',minWidth:54,paddingVertical:6},navIcon:{color:'#7E91AA',fontSize:18,fontWeight:'800'},navLabel:{color:'#7E91AA',fontSize:9,marginTop:3,fontWeight:'700'},navActive:{color:C.blue},footer:{color:C.muted},
 });
