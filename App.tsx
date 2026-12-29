@@ -15,12 +15,12 @@ const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() 
 
 const initialGoals: Goal[] = [
   { id: '1', title: 'Learn Software Development', category: 'Learning', color: '#75A7FF', tasks: [
-    { id: '1a', title: 'Study React Native for 30 minutes', done: true },
+    { id: '1a', title: 'Study React Native for 30 minutes', done: false },
     { id: '1b', title: 'Build one app screen', done: false },
     { id: '1c', title: 'Review yesterday’s code', done: false },
   ]},
   { id: '2', title: 'Daily Fitness', category: 'Health', color: '#5DD6B0', tasks: [
-    { id: '2a', title: 'Walk for 20 minutes', done: true },
+    { id: '2a', title: 'Walk for 20 minutes', done: false },
     { id: '2b', title: 'Drink enough water', done: false },
   ]},
   { id: '3', title: 'Read More Books', category: 'Personal', color: '#B69CFF', tasks: [
