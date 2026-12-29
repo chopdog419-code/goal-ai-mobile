@@ -186,9 +186,44 @@ export function VoiceScreen({ onOpenChat }: { onOpenChat: (prompt: string) => vo
   </KeyboardAvoidingView>;
 }
 
+export function ResearchScreen({ onOpenChat }: { onOpenChat: (prompt: string) => void }) {
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  async function research() {
+    const text = question.trim();
+    if (!text || busy) return;
+    setBusy(true); setError(''); setAnswer('');
+    try {
+      const instruction = 'Act as a careful research assistant. Answer the user question in their language. Prefer verifiable facts, distinguish facts from inference, and include source URLs only when you actually have them. Never invent citations or claim live browsing if unavailable. State important uncertainty. Research question: ' + text;
+      const response = await fetch(API_URL + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: instruction, sessionId }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Research request failed');
+      if (data.sessionId) setSessionId(data.sessionId);
+      setAnswer(data.reply || 'কোনো উত্তর পাওয়া যায়নি।');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Backend সংযোগ পাওয়া যাচ্ছে না।'); }
+    finally { setBusy(false); }
+  }
+  return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+    <PageIntro title="Research Workspace" subtitle="Goal Jarvis-কে research question দিন; যাচাইযোগ্য তথ্য ও source চাইুন।" />
+    <Panel><Text style={styles.cardTitle}>New research brief</Text>
+      <Field label="What do you want to research?" value={question} onChangeText={setQuestion} placeholder="যেমন: React Native performance best practices..." multiline />
+      <PrimaryButton title={busy ? 'Researching…' : 'Start research'} onPress={research} disabled={busy || !question.trim()} />
+      {busy && <ActivityIndicator color={palette.mint} style={{ marginTop: 14 }} />}
+      {!!error && <Text style={styles.error}>{error}</Text>}
+      {!!answer && <View style={styles.replyBox}><Text style={styles.label}>RESEARCH RESULT</Text><Text style={styles.bodyText}>{answer}</Text></View>}
+      <Text style={styles.footnote}>Research quality depends on the tools configured in your Hermes runtime. If live search is unavailable, the assistant must say so rather than fabricate sources.</Text>
+    </Panel>
+    <PrimaryButton title="Continue in AI Chat" onPress={() => onOpenChat('Research this topic carefully, cite only sources you can verify, and disclose any limits: ' + question)} disabled={!question.trim()} />
+  </ScrollView>;
+}
+
 export function MoreScreen({ onNavigate }: { onNavigate: (tab: string) => void }) {
   const items = [
     ['Learning Hub','140-topic software engineering roadmap','▦','Learning'],
+    ['Research Workspace','Ask Goal Jarvis for source-aware research','⌕','Research'],
     ['Voice Assistant','Talk to Goal Jarvis using keyboard voice typing','◖','Voice'],
     ['Appointment Booking','Create and review appointment requests','▣','Booking'],
     ['Human Support','Save an app support request','?','Support'],
