@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import GoalChat from './src/GoalChat';
-import { BookingScreen, LearningScreen, MoreScreen, SupportScreen, VoiceScreen } from './src/FeatureScreens';
+import { BookingScreen, LearningScreen, MoreScreen, ResearchScreen, SupportScreen, VoiceScreen } from './src/FeatureScreens';
 import { StatusBar } from 'expo-status-bar';
 import {
   SafeAreaView, ScrollView, StyleSheet, Text, View,
@@ -229,6 +229,7 @@ export default function App() {
         : tab === 'Booking' ? <BookingScreen />
         : tab === 'Support' ? <SupportScreen />
         : tab === 'Voice' ? <VoiceScreen onOpenChat={openChatWithPrompt} />
+        : tab === 'Research' ? <ResearchScreen onOpenChat={openChatWithPrompt} />
         : tab === 'More' ? <MoreScreen onNavigate={setTab} />
         : <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
           <Header />
