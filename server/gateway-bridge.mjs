@@ -13,7 +13,7 @@ function json(res, status, body) {
 }
 
 function getAttachInfo() {
-  const result = spawnSync('hermes', ['gateway', 'attach', '--json'], {
+  const result = spawnSync('hermes', ['gateway', 'attach', '--json', '--start'], {
     encoding: 'utf8',
     timeout: 10000,
     windowsHide: true,
@@ -69,12 +69,12 @@ function waitForCompletion(socket, sessionId, timeoutMs = 180000) {
       try { frame = JSON.parse(String(event.data)); } catch { return; }
       const params = frame.params || {};
       if (params.session_id !== sessionId) return;
-      if (params.type === 'message.complete') {
+      if (frame.method === 'message.complete' || params.type === 'message.complete') {
         clearTimeout(timer);
         socket.removeEventListener('message', listener);
         const payload = params.payload || {};
         resolve(payload.text || payload.content || params.text || 'উত্তর সম্পন্ন হয়েছে, কিন্তু টেক্সট পাওয়া যায়নি।');
-      } else if (params.type === 'error' || params.type === 'message.error') {
+      } else if (frame.method === 'error' || params.type === 'error' || params.type === 'message.error') {
         clearTimeout(timer);
         socket.removeEventListener('message', listener);
         reject(new Error(params.payload?.message || 'Hermes agent error'));
@@ -137,8 +137,7 @@ async function readBody(req) {
 const server = createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/health') {
     try {
-      const info = getAttachInfo();
-      return json(res, 200, { ok: true, backend: 'ready', hermes: info.url ? 'ready' : 'unavailable' });
+      return json(res, 200, { ok: true, backend: 'ready', hermes: 'checked-on-send' });
     } catch (error) {
       return json(res, 503, { ok: false, backend: 'ready', hermes: 'unavailable', error: error.message });
     }
