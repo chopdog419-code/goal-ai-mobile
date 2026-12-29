@@ -41,7 +41,7 @@ export default function App() {
               <Text style={styles.chatButtonText}>✦  AI চ্যাট শুরু করুন</Text>
               <Text style={styles.arrow}>→</Text>
             </Pressable>
-            <Text style={styles.note}>AI সার্ভার সংযোগ এখনো সেটআপ করা হয়নি</Text>
+            <Text style={styles.note}>AI Chat এখন Hermes Gateway-এর সঙ্গে যুক্ত</Text>
           </View>
 
           <View style={styles.sectionHeading}>
@@ -69,13 +69,13 @@ export default function App() {
           <View style={styles.progressCard}>
             <Text style={styles.progressLabel}>PROJECT STATUS</Text>
             <Text style={styles.progressTitle}>Goal Jarvis তৈরি হচ্ছে</Text>
-            <Text style={styles.progressText}>প্রথম ধাপ: মোবাইল ড্যাশবোর্ড প্রস্তুত করা। পরের ধাপে AI ব্যাকএন্ড যুক্ত হবে।</Text>
+            <Text style={styles.progressText}>প্রথম ধাপ: মোবাইল ড্যাশবোর্ড প্রস্তুত করা। AI Backend ও Hermes Gateway সংযোগ প্রস্তুত করা হয়েছে।</Text>
             <View style={styles.progressTrack}><View style={styles.progressFill} /></View>
             <Text style={styles.progressFoot}>ধাপে ধাপে নতুন ফিচার যোগ হবে</Text>
           </View>
         </ScrollView>
 
-        {activeTab === 'চ্যাট' && <View style={styles.chatOverlay}><GoalChat /></View>}
+        <View style={[styles.chatOverlay, { display: activeTab === 'চ্যাট' ? 'flex' : 'none' }]}><GoalChat /></View>
 
         <View style={styles.bottomBar}>
           {['হোম', 'চ্যাট', 'প্রোফাইল'].map((tab) => (
