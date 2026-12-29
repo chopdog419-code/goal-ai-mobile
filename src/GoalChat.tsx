@@ -17,7 +17,7 @@ type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string };
 
 const API_URL = 'http://127.0.0.1:8765';
 
-export default function GoalChat({ initialPrompt = '' }: { initialPrompt?: string }) {
+export default function GoalChat({ initialPrompt = '', onPromptConsumed }: { initialPrompt?: string; onPromptConsumed?: () => void }) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 'welcome', role: 'assistant', text: 'হ্যালো! আমি Goal Jarvis। কী নিয়ে কাজ করতে চান?' },
   ]);
@@ -28,7 +28,7 @@ export default function GoalChat({ initialPrompt = '' }: { initialPrompt?: strin
   const [historyReady, setHistoryReady] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  useEffect(() => { if (initialPrompt) setDraft(initialPrompt); }, [initialPrompt]);
+  useEffect(() => { if (initialPrompt) { setDraft(initialPrompt); onPromptConsumed?.(); } }, [initialPrompt, onPromptConsumed]);
 
   useEffect(() => {
     AsyncStorage.getItem('goal-ai-chat-v1')
