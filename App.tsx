@@ -10,6 +10,8 @@ import {
 
 type Task = { id: string; title: string; done: boolean };
 type Goal = { id: string; title: string; category: string; color: string; tasks: Task[] };
+type ActivityDay = { date: string; count: number };
+const dateKey = (date: Date) => date.toISOString().slice(0, 10);
 
 const initialGoals: Goal[] = [
   { id: '1', title: 'Learn Software Development', category: 'Learning', color: '#75A7FF', tasks: [
@@ -38,7 +40,7 @@ export default function App() {
   const [goals, setGoals] = useState<Goal[]>(initialGoals);
   const [newGoal, setNewGoal] = useState('');
   const [showAdd, setShowAdd] = useState(false);
-  const [history, setHistory] = useState<number[]>([2, 3, 2, 4, 3, 5, 2]);
+  const [history, setHistory] = useState<ActivityDay[]>([]);
   const [storageReady, setStorageReady] = useState(false);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function App() {
         if (raw) {
           const saved = JSON.parse(raw);
           if (Array.isArray(saved.goals)) setGoals(saved.goals);
-          if (Array.isArray(saved.history)) setHistory(saved.history);
+          if (Array.isArray(saved.history) && saved.history.every((item: unknown) => typeof item === 'object' && item !== null && 'date' in item && 'count' in item)) setHistory(saved.history as ActivityDay[]);
         }
       })
       .catch(error => console.warn('Could not load saved goals:', error))
@@ -67,13 +69,32 @@ export default function App() {
   const doneTasks = allTasks.filter(t => t.done).length;
   const percent = allTasks.length ? Math.round(doneTasks / allTasks.length * 100) : 0;
   const todayTasks = goals.flatMap(g => g.tasks.filter(t => !t.done).map(t => ({ ...t, goal: g.title, goalId: g.id }))).slice(0, 4);
-  const completedToday = doneTasks;
+  const todayKey = dateKey(new Date());
+  const historyDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(); date.setDate(date.getDate() - (6 - index));
+    const key = dateKey(date);
+    return { key, label: date.toLocaleDateString(undefined, { weekday: 'short' }), count: history.find(item => item.date === key)?.count || 0 };
+  });
+  let streakCursor = new Date();
+  if (!(history.find(item => item.date === todayKey)?.count || 0)) streakCursor.setDate(streakCursor.getDate() - 1);
+  let currentStreak = 0;
+  for (let index = 0; index < 365; index += 1) {
+    const key = dateKey(streakCursor);
+    if (!(history.find(item => item.date === key)?.count || 0)) break;
+    currentStreak += 1; streakCursor.setDate(streakCursor.getDate() - 1);
+  }
 
   const toggleTask = (goalId: string, taskId: string) => {
+    const wasDone = goals.find(goal => goal.id === goalId)?.tasks.find(task => task.id === taskId)?.done || false;
     setGoals(current => current.map(g => g.id !== goalId ? g : {
       ...g, tasks: g.tasks.map(t => t.id !== taskId ? t : { ...t, done: !t.done }),
     }));
-    setHistory(current => [...current.slice(-6), Math.min(6, doneTasks + 1)]);
+    setHistory(current => {
+      const key = dateKey(new Date());
+      const existing = current.find(item => item.date === key);
+      const count = Math.max(0, (existing?.count || 0) + (wasDone ? -1 : 1));
+      return [...current.filter(item => item.date !== key), { date: key, count }].slice(-30);
+    });
   };
 
   const addGoal = () => {
@@ -131,7 +152,7 @@ export default function App() {
 
       <View style={s.statsRow}>
         <View style={s.statCard}><Text style={s.statIcon}>🎯</Text><Text style={s.statValue}>{goals.length}</Text><Text style={s.statLabel}>Active goals</Text></View>
-        <View style={s.statCard}><Text style={s.statIcon}>⚡</Text><Text style={s.statValue}>7 days</Text><Text style={s.statLabel}>Current streak</Text></View>
+        <View style={s.statCard}><Text style={s.statIcon}>⚡</Text><Text style={s.statValue}>{currentStreak} days</Text><Text style={s.statLabel}>Current streak</Text></View>
         <View style={s.statCard}><Text style={s.statIcon}>✓</Text><Text style={s.statValue}>{doneTasks}</Text><Text style={s.statLabel}>Tasks done</Text></View>
       </View>
 
@@ -154,9 +175,9 @@ export default function App() {
       <View style={s.card}>
         <View style={s.chartHead}><Text style={s.whiteStrong}>Task activity</Text><Text style={s.mutedSmall}>Last 7 days</Text></View>
         <View style={s.chart}>
-          {history.map((v, i) => <View key={i} style={s.barCol}>
-            <View style={[s.bar, { height: 12 + v * 12, backgroundColor: i === 6 ? C.blue : '#355174' }]} />
-            <Text style={s.day}>{['M','T','W','T','F','S','S'][i]}</Text>
+          {historyDays.map((day, i) => <View key={day.key} style={s.barCol}>
+            <View style={[s.bar, { height: 12 + day.count * 12, backgroundColor: i === 6 ? C.blue : '#355174' }]} />
+            <Text style={s.day}>{day.label}</Text>
           </View>)}
         </View>
       </View>
@@ -185,7 +206,7 @@ export default function App() {
       <View style={s.pageIntro}><Text style={s.pageTitle}>Your progress</Text><Text style={s.pageSub}>Consistency beats perfection.</Text></View>
       <View style={s.bigStat}><Text style={s.kicker}>OVERALL COMPLETION</Text><Text style={s.bigPercent}>{percent}%</Text><View style={s.track}><View style={[s.fill, { width: percent + '%' }]} /></View><Text style={s.mutedSmall}>{doneTasks} completed out of {allTasks.length} tasks</Text></View>
       <SectionTitle title="Weekly activity" />
-      <View style={s.card}><View style={s.chart}>{history.map((v,i)=><View key={i} style={s.barCol}><Text style={s.barValue}>{v}</Text><View style={[s.bar,{height:16+v*15,backgroundColor:i===6?C.blue:'#355174'}]}/><Text style={s.day}>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]}</Text></View>)}</View></View>
+      <View style={s.card}><View style={s.chart}>{historyDays.map((day,i)=><View key={day.key} style={s.barCol}><Text style={s.barValue}>{day.count}</Text><View style={[s.bar,{height:16+day.count*15,backgroundColor:i===6?C.blue:'#355174'}]}/><Text style={s.day}>{day.label}</Text></View>)}</View></View>
       <SectionTitle title="Goal breakdown" />
       {goals.map(g => <GoalCard key={g.id} goal={g} onToggle={toggleTask} />)}
     </>
