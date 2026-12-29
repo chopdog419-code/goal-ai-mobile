@@ -237,7 +237,7 @@ export default function App() {
           {tab === 'Goals' && <Goals />}
           {tab === 'Progress' && <Progress />}
           {tab === 'Profile' && <Profile />}
-          {tab === 'Coach' && <View style={s.coachScreen}><View style={s.pageIntro}><Text style={s.pageTitle}>AI Goal Coach</Text><Text style={s.pageSub}>আপনার লক্ষ্য নিয়ে কথা বলুন, পরবর্তী পদক্ষেপ ঠিক করুন।</Text></View><View style={s.chatWrap}><GoalChat initialPrompt={chatPrompt} /></View></View>}
+          {tab === 'Coach' && <View style={s.coachScreen}><View style={s.pageIntro}><Text style={s.pageTitle}>AI Goal Coach</Text><Text style={s.pageSub}>আপনার লক্ষ্য নিয়ে কথা বলুন, পরবর্তী পদক্ষেপ ঠিক করুন।</Text></View><View style={s.chatWrap}><GoalChat initialPrompt={chatPrompt} onPromptConsumed={() => setChatPrompt('')} /></View></View>}
         </ScrollView>}
         <View style={s.bottomBar}>
           {[['Home','⌂'],['Goals','◎'],['Learning','▦'],['Coach','✦'],['More','•••']].map(([name,icon])=>(
