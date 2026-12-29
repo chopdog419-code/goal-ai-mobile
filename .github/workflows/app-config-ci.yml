@@ -1,0 +1,82 @@
+name: App configuration CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app.json"
+      - "eas.json"
+      - "store.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "App.tsx"
+      - "src/**"
+      - "plugins/**"
+      - ".github/workflows/app-config-ci.yml"
+  pull_request:
+    paths:
+      - "app.json"
+      - "eas.json"
+      - "store.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "App.tsx"
+      - "src/**"
+      - "plugins/**"
+      - ".github/workflows/app-config-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Expo app and store metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Expo configuration
+        run: npx expo config --type public --json > /tmp/expo-config.json
+
+      - name: Validate app and store identifiers
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const app = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
+          const eas = JSON.parse(fs.readFileSync('eas.json', 'utf8'));
+          const store = JSON.parse(fs.readFileSync('store.config.json', 'utf8'));
+          const info = store.apple?.info?.['en-US'];
+          const errors = [];
+          if (!app?.ios?.bundleIdentifier) errors.push('Missing iOS bundleIdentifier');
+          if (!app?.android?.package) errors.push('Missing Android package');
+          if (!app?.extra?.eas?.projectId) errors.push('Missing EAS projectId');
+          if (!eas?.build?.production) errors.push('Missing production build profile');
+          for (const key of ['title', 'subtitle', 'description', 'marketingUrl', 'supportUrl', 'privacyPolicyUrl']) {
+            if (!info?.[key]) errors.push('Missing Apple metadata: ' + key);
+          }
+          for (const key of ['marketingUrl', 'supportUrl', 'privacyPolicyUrl']) {
+            try {
+              const url = new URL(info[key]);
+              if (url.protocol !== 'https:') errors.push(key + ' must use HTTPS');
+            } catch { errors.push(key + ' must be a valid URL'); }
+          }
+          if (errors.length) {
+            console.error(errors.join('\n'));
+            process.exit(1);
+          }
+          console.log('PASS: Expo identifiers, EAS profiles, and Apple metadata are present.');
+          NODE
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
