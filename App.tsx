@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import GoalChat from './src/GoalChat';
+import { BookingScreen, LearningScreen, MoreScreen, SupportScreen, VoiceScreen } from './src/FeatureScreens';
 import { StatusBar } from 'expo-status-bar';
 import {
   SafeAreaView, ScrollView, StyleSheet, Text, View,
@@ -87,6 +88,9 @@ export default function App() {
     setTab('Goals');
   };
 
+  const [chatPrompt, setChatPrompt] = useState('');
+  const openChatWithPrompt = (prompt: string) => { setChatPrompt(prompt); setTab('Coach'); };
+
   const greeting = useMemo(() => {
     const h = new Date().getHours();
     return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
@@ -98,7 +102,7 @@ export default function App() {
         <Text style={s.kicker}>YOUR PERSONAL GOAL COMPANION</Text>
         <Text style={s.brand}>GOAL <Text style={{ color: C.blue }}>AI</Text></Text>
       </View>
-      <Pressable style={s.avatar} onPress={() => setTab('Profile')}><Text style={s.avatarText}>G</Text></Pressable>
+      <Pressable style={s.avatar} onPress={() => setTab('More')}><Text style={s.avatarText}>G</Text></Pressable>
     </View>
   );
 
@@ -198,18 +202,23 @@ export default function App() {
 
   return (
     <SafeAreaView style={s.safe}>
-      <StatusBar style="light" backgroundColor={C.bg} />
+      <StatusBar style="light" />
       <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+        {tab === 'Learning' ? <LearningScreen onAsk={openChatWithPrompt} />
+        : tab === 'Booking' ? <BookingScreen />
+        : tab === 'Support' ? <SupportScreen />
+        : tab === 'Voice' ? <VoiceScreen onOpenChat={openChatWithPrompt} />
+        : tab === 'More' ? <MoreScreen onNavigate={setTab} />
+        : <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
           <Header />
           {tab === 'Home' && <Home />}
           {tab === 'Goals' && <Goals />}
           {tab === 'Progress' && <Progress />}
           {tab === 'Profile' && <Profile />}
-          {tab === 'Coach' && <View style={s.coachScreen}><View style={s.pageIntro}><Text style={s.pageTitle}>AI Goal Coach</Text><Text style={s.pageSub}>আপনার লক্ষ্য নিয়ে কথা বলুন, পরবর্তী পদক্ষেপ ঠিক করুন।</Text></View><View style={s.chatWrap}><GoalChat /></View></View>}
-        </ScrollView>
+          {tab === 'Coach' && <View style={s.coachScreen}><View style={s.pageIntro}><Text style={s.pageTitle}>AI Goal Coach</Text><Text style={s.pageSub}>আপনার লক্ষ্য নিয়ে কথা বলুন, পরবর্তী পদক্ষেপ ঠিক করুন।</Text></View><View style={s.chatWrap}><GoalChat initialPrompt={chatPrompt} /></View></View>}
+        </ScrollView>}
         <View style={s.bottomBar}>
-          {[['Home','⌂'],['Goals','◎'],['Coach','✦'],['Progress','▥'],['Profile','○']].map(([name,icon])=>(
+          {[['Home','⌂'],['Goals','◎'],['Learning','▦'],['Coach','✦'],['More','•••']].map(([name,icon])=>(
             <Pressable key={name} style={s.navItem} onPress={()=>setTab(name)}>
               <Text style={[s.navIcon,tab===name&&s.navActive]}>{icon}</Text>
               <Text style={[s.navLabel,tab===name&&s.navActive]}>{name}</Text>
