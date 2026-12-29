@@ -1,0 +1,164 @@
+import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+
+const HOST = '127.0.0.1';
+const PORT = Number(process.env.GOAL_BACKEND_PORT || 8765);
+const MAX_BODY = 64 * 1024;
+let requestCounter = 0;
+
+function json(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
+
+function getAttachInfo() {
+  const result = spawnSync('hermes', ['gateway', 'attach', '--json'], {
+    encoding: 'utf8',
+    timeout: 10000,
+    windowsHide: true,
+    env: process.env,
+  });
+  if (result.error) throw new Error(`Hermes CLI চালানো যায়নি: ${result.error.message}`);
+  let info;
+  try { info = JSON.parse(result.stdout || ''); }
+  catch { throw new Error((result.stdout || result.stderr || 'Gateway attach failed').trim().slice(0, 500)); }
+  if (result.status !== 0) throw new Error('Hermes Gateway চালু নেই বা attach করা যাচ্ছে না।');
+  if (!info.url || !Array.isArray(info.protocols)) throw new Error('Gateway attach response অসম্পূর্ণ।');
+  return info;
+}
+
+function connectGateway(info) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(info.url, info.protocols);
+    const timer = setTimeout(() => { socket.close(); reject(new Error('Gateway connection timeout')); }, 15000);
+    socket.addEventListener('open', () => { clearTimeout(timer); resolve(socket); }, { once: true });
+    socket.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Hermes Gateway WebSocket connection failed')); }, { once: true });
+  });
+}
+
+async function rpc(socket, method, params = {}) {
+  const id = String(++requestCounter);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.removeEventListener('message', listener);
+      reject(new Error(`Gateway RPC timeout: ${method}`));
+    }, 30000);
+    const listener = (event) => {
+      let frame;
+      try { frame = JSON.parse(String(event.data)); } catch { return; }
+      if (String(frame.id) !== id) return;
+      clearTimeout(timer);
+      socket.removeEventListener('message', listener);
+      if (frame.error) reject(new Error(frame.error.message || `Gateway RPC error: ${method}`));
+      else resolve(frame.result || {});
+    };
+    socket.addEventListener('message', listener);
+    socket.send(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
+  });
+}
+
+function waitForCompletion(socket, sessionId, timeoutMs = 180000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.removeEventListener('message', listener);
+      reject(new Error('AI উত্তর দিতে বেশি সময় নিচ্ছে। আবার চেষ্টা করুন।'));
+    }, timeoutMs);
+    const listener = (event) => {
+      let frame;
+      try { frame = JSON.parse(String(event.data)); } catch { return; }
+      const params = frame.params || {};
+      if (params.session_id !== sessionId) return;
+      if (params.type === 'message.complete') {
+        clearTimeout(timer);
+        socket.removeEventListener('message', listener);
+        const payload = params.payload || {};
+        resolve(payload.text || payload.content || params.text || 'উত্তর সম্পন্ন হয়েছে, কিন্তু টেক্সট পাওয়া যায়নি।');
+      } else if (params.type === 'error' || params.type === 'message.error') {
+        clearTimeout(timer);
+        socket.removeEventListener('message', listener);
+        reject(new Error(params.payload?.message || 'Hermes agent error'));
+      }
+    };
+    socket.addEventListener('message', listener);
+  });
+}
+
+async function askHermes(message, existingSessionId) {
+  const attach = getAttachInfo();
+  const socket = await connectGateway(attach);
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Gateway ready event পাওয়া যায়নি।')), 15000);
+      const onMessage = (event) => {
+        try {
+          const frame = JSON.parse(String(event.data));
+          if (frame.method === 'gateway.ready' || frame.params?.type === 'gateway.ready') {
+            clearTimeout(timer);
+            socket.removeEventListener('message', onMessage);
+            resolve();
+          }
+        } catch {}
+      };
+      socket.addEventListener('message', onMessage);
+    });
+
+    let sessionId = existingSessionId;
+    if (sessionId) {
+      await rpc(socket, 'session.resume', { session_id: sessionId });
+    } else {
+      const created = await rpc(socket, 'session.create', {});
+      sessionId = created.session_id;
+      if (!sessionId) throw new Error('Hermes session তৈরি হয়নি।');
+    }
+
+    const completion = waitForCompletion(socket, sessionId);
+    await rpc(socket, 'prompt.submit', {
+      session_id: sessionId,
+      text: message,
+      submission_id: randomUUID(),
+    });
+    const reply = await completion;
+    return { sessionId, reply };
+  } finally {
+    socket.close();
+  }
+}
+
+async function readBody(req) {
+  let body = '';
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > MAX_BODY) throw new Error('Request too large');
+  }
+  return JSON.parse(body || '{}');
+}
+
+const server = createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/health') {
+    try {
+      const info = getAttachInfo();
+      return json(res, 200, { ok: true, backend: 'ready', hermes: info.url ? 'ready' : 'unavailable' });
+    } catch (error) {
+      return json(res, 503, { ok: false, backend: 'ready', hermes: 'unavailable', error: error.message });
+    }
+  }
+  if (req.method === 'POST' && req.url === '/api/chat') {
+    try {
+      const body = await readBody(req);
+      const message = typeof body.message === 'string' ? body.message.trim() : '';
+      const sessionId = typeof body.sessionId === 'string' ? body.sessionId : null;
+      if (!message) return json(res, 400, { error: 'একটি মেসেজ লিখুন।' });
+      if (message.length > 12000) return json(res, 413, { error: 'মেসেজটি অনেক বড়।' });
+      const result = await askHermes(message, sessionId);
+      return json(res, 200, { ...result });
+    } catch (error) {
+      return json(res, 502, { error: error instanceof Error ? error.message : 'Backend error' });
+    }
+  }
+  return json(res, 404, { error: 'Not found' });
+});
+
+server.listen(PORT, HOST, () => {
+  process.stdout.write(`Goal backend listening on http://${HOST}:${PORT}\n`);
+});
