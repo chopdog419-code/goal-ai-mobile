@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import GoalChat from './src/GoalChat';
 import {
   SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View,
@@ -36,6 +37,29 @@ export default function App() {
   const [newGoal, setNewGoal] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [history, setHistory] = useState<number[]>([2, 3, 2, 4, 3, 5, 2]);
+  const [storageReady, setStorageReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem('goal-ai-state-v1')
+      .then(raw => {
+        if (!mounted) return;
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (Array.isArray(saved.goals)) setGoals(saved.goals);
+          if (Array.isArray(saved.history)) setHistory(saved.history);
+        }
+      })
+      .catch(error => console.warn('Could not load saved goals:', error))
+      .finally(() => { if (mounted) setStorageReady(true); });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady) return;
+    AsyncStorage.setItem('goal-ai-state-v1', JSON.stringify({ goals, history }))
+      .catch(error => console.warn('Could not save goals:', error));
+  }, [goals, history, storageReady]);
 
   const allTasks = goals.flatMap(g => g.tasks);
   const doneTasks = allTasks.filter(t => t.done).length;
