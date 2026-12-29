@@ -75,14 +75,14 @@ jobs:
               if not text.strip():
                   errors.append(f"Empty file: {filename}")
               if filename.endswith("SKILL.md"):
-                  if not text.startswith("---\\n") or text.count("---") < 2:
+                  if not text.startswith("---" + chr(10)) or text.count("---") < 2:
                       errors.append("SKILL.md must contain YAML frontmatter")
               for marker in markers:
                   if marker.casefold() not in text.casefold():
                       errors.append(f"{filename}: missing required marker {marker!r}")
 
           if errors:
-              print("\\n".join(f"::error::{e}" for e in errors))
+              print(chr(10).join(f"::error::{e}" for e in errors))
               sys.exit(1)
 
           print("PASS: required Shot Director files and architecture markers are present.")
@@ -103,6 +103,6 @@ jobs:
                   if line.rstrip() != line:
                       bad.append(f"{path}:{number}: trailing whitespace")
           if bad:
-              raise SystemExit("\\n".join(bad))
+              raise SystemExit(chr(10).join(bad))
           print("PASS: no trailing whitespace in Shot Director Markdown files.")
           PY
