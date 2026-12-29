@@ -23,6 +23,7 @@ on:
       - "package-lock.json"
       - "App.tsx"
       - "src/**"
+      - "server/**"
       - "plugins/**"
       - ".github/workflows/app-config-ci.yml"
   workflow_dispatch:
