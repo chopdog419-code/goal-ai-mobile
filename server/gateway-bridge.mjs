@@ -22,7 +22,7 @@ function getAttachInfo() {
   if (result.error) throw new Error(`Hermes CLI চালানো যায়নি: ${result.error.message}`);
   let info;
   try { info = JSON.parse(result.stdout || ''); }
-  catch { throw new Error((result.stdout || result.stderr || 'Gateway attach failed').trim().slice(0, 500)); }
+  catch { throw new Error('Hermes Gateway attach JSON পাওয়া যায়নি। CLI status পরীক্ষা করুন।'); }
   if (result.status !== 0) throw new Error('Hermes Gateway চালু নেই বা attach করা যাচ্ছে না।');
   if (!info.url || !Array.isArray(info.protocols)) throw new Error('Gateway attach response অসম্পূর্ণ।');
   return info;
