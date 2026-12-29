@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import GoalChat from './src/GoalChat';
+import { StatusBar } from 'expo-status-bar';
 import {
-  SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, View,
+  SafeAreaView, ScrollView, StyleSheet, Text, View,
   Pressable, TextInput, KeyboardAvoidingView, Platform,
 } from 'react-native';
 
@@ -197,7 +198,7 @@ export default function App() {
 
   return (
     <SafeAreaView style={s.safe}>
-      <StatusBar barStyle="light-content" backgroundColor={C.bg} />
+      <StatusBar style="light" backgroundColor={C.bg} />
       <KeyboardAvoidingView style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
           <Header />
