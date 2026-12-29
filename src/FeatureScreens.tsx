@@ -96,14 +96,20 @@ export function LearningScreen({ onAsk }: { onAsk: (prompt: string) => void }) {
 }
 
 export function BookingScreen() {
-  const [bookingUrl, setBookingUrl] = useState('');
-  const [savedUrl, setSavedUrl] = useState('');
+  const DEFAULT_CALCOM_URL = 'https://cal.com/5-goal-aw8syo';
+  const [bookingUrl, setBookingUrl] = useState(DEFAULT_CALCOM_URL);
+  const [savedUrl, setSavedUrl] = useState(DEFAULT_CALCOM_URL);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem('goal-ai-calcom-url-v1')
-      .then(value => { if (value) { setBookingUrl(value); setSavedUrl(value); } })
+      .then(async value => {
+        const initialUrl = value || DEFAULT_CALCOM_URL;
+        setBookingUrl(initialUrl);
+        setSavedUrl(initialUrl);
+        if (!value) await AsyncStorage.setItem('goal-ai-calcom-url-v1', DEFAULT_CALCOM_URL);
+      })
       .catch(() => setNotice('Booking settings could not be loaded.'));
   }, []);
 
@@ -153,7 +159,7 @@ export function BookingScreen() {
     </Panel>
     <Panel>
       <Text style={styles.cardTitle}>২. আপনার booking link যুক্ত করুন</Text>
-      <Field label="Cal.com booking page URL" value={bookingUrl} onChangeText={setBookingUrl} placeholder="https://cal.com/yourname/intro" keyboardType="url" />
+      <Field label="Cal.com booking page URL" value={bookingUrl} onChangeText={setBookingUrl} placeholder="https://cal.com/yourname/intro" keyboardType="default" />
       <PrimaryButton title="Save booking link" onPress={saveBookingUrl} />
       {!!savedUrl && <Text style={styles.smallMuted}>Saved: {savedUrl}</Text>}
       {!!notice && <Text style={styles.notice}>{notice}</Text>}
