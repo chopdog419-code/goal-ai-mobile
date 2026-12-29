@@ -17,8 +17,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.goal.mobile",
-      "usesCleartextTraffic": true
+      "package": "com.goal.mobile"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -27,6 +26,9 @@
       "eas": {
         "projectId": "44369b33-1568-47ad-ae70-9da4df19eec5"
       }
-    }
+    },
+    "plugins": [
+      "./plugins/withLocalBackendCleartext"
+    ]
   }
 }
