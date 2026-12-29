@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -23,7 +24,7 @@ export default function GoalChat() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     fetch(`${API_URL}/health`)
