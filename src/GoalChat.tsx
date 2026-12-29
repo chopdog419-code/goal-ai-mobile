@@ -16,7 +16,7 @@ type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string };
 
 const API_URL = 'http://127.0.0.1:8765';
 
-export default function GoalChat() {
+export default function GoalChat({ initialPrompt = '' }: { initialPrompt?: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     { id: 'welcome', role: 'assistant', text: 'হ্যালো! আমি Goal Jarvis। কী নিয়ে কাজ করতে চান?' },
   ]);
@@ -26,8 +26,10 @@ export default function GoalChat() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
+  useEffect(() => { if (initialPrompt) setDraft(initialPrompt); }, [initialPrompt]);
+
   useEffect(() => {
-    fetch(`${API_URL}/health`)
+    fetch(`${API_URL}/health`
       .then((response) => {
         if (!response.ok) throw new Error('Backend unavailable');
         return response.json();
