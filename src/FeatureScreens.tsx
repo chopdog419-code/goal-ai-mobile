@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView,
+  ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 
@@ -96,35 +96,74 @@ export function LearningScreen({ onAsk }: { onAsk: (prompt: string) => void }) {
 }
 
 export function BookingScreen() {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
-  const [note, setNote] = useState('');
-  const [bookings, setBookings] = useState<SavedBooking[]>([]);
-  const [message, setMessage] = useState('');
-  useEffect(() => { AsyncStorage.getItem('goal-ai-bookings-v1').then(raw => { if (raw) setBookings(JSON.parse(raw)); }).catch(() => setMessage('Saved bookings could not be loaded.')); }, []);
-  async function submit() {
-    if (!name.trim() || !phone.trim() || !date.trim() || !time.trim()) { setMessage('নাম, ফোন, তারিখ ও সময় পূরণ করুন।'); return; }
-    const item: SavedBooking = { id: String(Date.now()), name: name.trim(), phone: phone.trim(), date: date.trim(), time: time.trim(), note: note.trim(), createdAt: new Date().toISOString() };
-    const next = [item, ...bookings];
-    try { await AsyncStorage.setItem('goal-ai-bookings-v1', JSON.stringify(next)); setBookings(next); setName(''); setPhone(''); setDate(''); setTime(''); setNote(''); setMessage('Request এই ডিভাইসে সেভ হয়েছে। এটি এখনো confirmed appointment নয়।'); }
-    catch { setMessage('Request save হয়নি। আবার চেষ্টা করুন।'); }
+  const [bookingUrl, setBookingUrl] = useState('');
+  const [savedUrl, setSavedUrl] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem('goal-ai-calcom-url-v1')
+      .then(value => { if (value) { setBookingUrl(value); setSavedUrl(value); } })
+      .catch(() => setNotice('Booking settings could not be loaded.'));
+  }, []);
+
+  function validCalUrl(value: string) {
+    try {
+      const url = new URL(value.trim());
+      return url.protocol === 'https:' && (url.hostname === 'cal.com' || url.hostname.endsWith('.cal.com'));
+    } catch { return false; }
   }
+
+  async function saveBookingUrl() {
+    const value = bookingUrl.trim();
+    if (!validCalUrl(value)) {
+      setNotice('আপনার Cal.com booking link দিন। উদাহরণ: https://cal.com/yourname/intro');
+      return;
+    }
+    try {
+      await AsyncStorage.setItem('goal-ai-calcom-url-v1', value);
+      setSavedUrl(value);
+      setNotice('Cal.com booking link এই ডিভাইসে সেভ হয়েছে।');
+    } catch { setNotice('Booking link save হয়নি। আবার চেষ্টা করুন।'); }
+  }
+
+  async function openCalcomSetup() {
+    try { await Linking.openURL('https://cal.com/signup'); }
+    catch { setNotice('Cal.com খুলতে পারিনি। ব্রাউজারে https://cal.com/signup খুলুন।'); }
+  }
+
+  async function openBookingPage() {
+    if (!validCalUrl(savedUrl)) {
+      setNotice('আগে আপনার Cal.com booking link save করুন।');
+      return;
+    }
+    setBusy(true); setNotice('');
+    try { await Linking.openURL(savedUrl); }
+    catch { setNotice('Booking page খোলা যায়নি। link পরীক্ষা করুন।'); }
+    finally { setBusy(false); }
+  }
+
   return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-    <PageIntro title="Appointment Booking" subtitle="আপনার পছন্দের সময়ের জন্য একটি appointment request তৈরি করুন।" />
-    <Panel><Text style={styles.cardTitle}>New appointment request</Text>
-      <Field label="Full name" value={name} onChangeText={setName} placeholder="আপনার নাম" />
-      <Field label="Phone number" value={phone} onChangeText={setPhone} placeholder="+8801XXXXXXXXX" keyboardType="phone-pad" />
-      <Field label="Preferred date" value={date} onChangeText={setDate} placeholder="YYYY-MM-DD" />
-      <Field label="Preferred time" value={time} onChangeText={setTime} placeholder="e.g. 10:30 AM" />
-      <Field label="Additional note (optional)" value={note} onChangeText={setNote} placeholder="কী বিষয়ে কথা বলতে চান?" multiline />
-      <PrimaryButton title="Save appointment request" onPress={submit} />
-      {!!message && <Text style={styles.notice}>{message}</Text>}
-      <Text style={styles.footnote}>নোট: এখন request ফোনে local save হয়। কোনো booking service বা staff-এর কাছে পাঠানো/confirmed হয় না—তার জন্য booking backend সংযোগ প্রয়োজন।</Text>
+    <PageIntro title="Appointment Booking" subtitle="Cal.com দিয়ে সময় বেছে appointment বুক করুন। Bangladesh time সহ visitor-এর timezone অনুযায়ী সময় দেখাবে।" />
+    <Panel>
+      <Text style={styles.cardTitle}>১. Cal.com account তৈরি করুন</Text>
+      <Text style={styles.bodyText}>Cal.com-এ free individual account খুলে নিজের availability সেট করুন, একটি event তৈরি করুন (যেমন ১৫ বা ৩০ মিনিটের consultation), এবং Google Calendar বা অন্য calendar সংযুক্ত করুন। এতে unavailable সময় এড়িয়ে booking নেওয়া যাবে।</Text>
+      <PrimaryButton title="Create free Cal.com account" onPress={openCalcomSetup} />
+      <Text style={styles.footnote}>Cal.com Individual plan free; একটি ব্যক্তিগত host-এর জন্য শুরুতে paid team plan প্রয়োজন নেই।</Text>
     </Panel>
-    <Text style={styles.sectionTitle}>Saved requests ({bookings.length})</Text>
-    {bookings.map(item => <Panel key={item.id}><View style={styles.rowBetween}><Text style={styles.cardTitle}>{item.name}</Text><Text style={styles.pending}>PENDING</Text></View><Text style={styles.bodyText}>{item.date} • {item.time}</Text><Text style={styles.smallMuted}>{item.phone}</Text>{!!item.note && <Text style={styles.bodyText}>{item.note}</Text>}</Panel>)}
+    <Panel>
+      <Text style={styles.cardTitle}>২. আপনার booking link যুক্ত করুন</Text>
+      <Field label="Cal.com booking page URL" value={bookingUrl} onChangeText={setBookingUrl} placeholder="https://cal.com/yourname/intro" keyboardType="url" />
+      <PrimaryButton title="Save booking link" onPress={saveBookingUrl} />
+      {!!savedUrl && <Text style={styles.smallMuted}>Saved: {savedUrl}</Text>}
+      {!!notice && <Text style={styles.notice}>{notice}</Text>}
+    </Panel>
+    <Panel>
+      <Text style={styles.cardTitle}>৩. Appointment বুক করুন</Text>
+      <Text style={styles.bodyText}>Booking page খুলে visitor নাম, email এবং available date/time দিয়ে booking complete করতে পারবে। Confirmation ও calendar sync Cal.com handle করবে।</Text>
+      <PrimaryButton title={busy ? 'Opening…' : 'Open appointment booking'} onPress={openBookingPage} disabled={busy || !savedUrl} />
+      <Text style={styles.footnote}>শুধু Cal.com-এর confirmation page বা confirmation email পাওয়ার পর booking confirmed ধরা হবে। এই অ্যাপ এখনো booking link-টি visitor-এর browser-এ খোলে; Cal.com API credentials যুক্ত না হওয়া পর্যন্ত booking data সরাসরি Goal AI backend-এ sync হয় না।</Text>
+    </Panel>
   </ScrollView>;
 }
 
