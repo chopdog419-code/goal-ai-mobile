@@ -27,7 +27,7 @@ Requires Node.js 22.13 or newer (the current Expo SDK 58 toolchain also requires
 
 ```sh
 cd ~/goal-ai-mobile
-node server/gateway-bridge.mjs
+npm run backend
 ```
 
 The bridge runs `hermes gateway attach --json --start` when a chat request arrives, opens the authenticated `hermes-gateway-v1` WebSocket, and uses `session.create` / `session.resume` plus `prompt.submit`. It binds only to `127.0.0.1`; do not expose this port to the public internet.
