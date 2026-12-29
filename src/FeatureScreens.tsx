@@ -66,9 +66,15 @@ function PageIntro({ title, subtitle }: { title: string; subtitle: string }) {
 export function LearningScreen({ onAsk }: { onAsk: (prompt: string) => void }) {
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<string | null>(null);
-  const filtered = useMemo(() => topicGroups.map(group => ({
-    ...group, topics: group.topics.filter(topic => topic.toLowerCase().includes(query.toLowerCase())),
-  })).filter(group => group.topics.length || group.title.toLowerCase().includes(query.toLowerCase())), [query]);
+  const filtered = useMemo(() => {
+    const term = query.toLowerCase().trim();
+    return topicGroups.map(group => ({
+      ...group,
+      topics: !term || group.title.toLowerCase().includes(term)
+        ? group.topics
+        : group.topics.filter(topic => topic.toLowerCase().includes(term)),
+    })).filter(group => group.topics.length > 0);
+  }, [query]);
   const total = topicGroups.reduce((sum, group) => sum + group.topics.length, 0);
   return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
     <PageIntro title="Learning Hub" subtitle="একটি structured roadmap ধরে শিখুন, অনুশীলন করুন এবং অগ্রগতি রাখুন।" />
