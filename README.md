@@ -11,7 +11,7 @@ Goal AI is an Expo / React Native productivity and learning app for the Goal Jar
 - **Learning Hub:** a searchable 140-topic software engineering roadmap across seven learning paths. Selecting a topic prepares a focused lesson prompt for Goal Jarvis.
 - **Research Workspace:** submits research briefs to the configured Hermes runtime and instructs it to distinguish verified facts from inference and never invent citations.
 - **Voice Assistant:** accepts Android keyboard voice dictation and sends the transcribed text to Goal Jarvis. This is not native in-app recording or spoken TTS yet.
-- **Appointment Booking:** creates and stores appointment requests locally. Requests are not sent to a provider and are not confirmed bookings.
+- **Appointment Booking:** saves the user's Cal.com booking-page URL and opens the hosted scheduling flow. A Cal.com account, published event type and connected calendar must be configured by the account owner. Booking records are not yet synchronized back into Goal AI.
 - **Human Support:** stores support notes locally on the device. They are not delivered to a support team until a ticketing/email backend is connected.
 - **More tools:** navigation to Learning, Voice, Booking, Support, Progress and Profile.
 
