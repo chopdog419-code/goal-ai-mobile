@@ -1,0 +1,22 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Goal AI",
+        "subtitle": "AI Goal & Learning Assistant",
+        "description": "Goal AI is a mobile companion for organizing goals, exploring learning topics, and chatting with an AI assistant. Use the Goal Jarvis dashboard to keep your work in view, explore a structured software engineering knowledge base, and continue conversations in Bengali or English. Goal AI is being actively developed, and available features may change as new capabilities are released.",
+        "keywords": [
+          "AI",
+          "goals",
+          "assistant",
+          "productivity",
+          "learning",
+          "knowledge",
+          "chat",
+          "planner"
+        ]
+      }
+    }
+  }
+}
