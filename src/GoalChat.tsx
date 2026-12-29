@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ComponentRef } from 'react';
 import {
   ActivityIndicator,
@@ -24,9 +25,28 @@ export default function GoalChat({ initialPrompt = '' }: { initialPrompt?: strin
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [historyReady, setHistoryReady] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => { if (initialPrompt) setDraft(initialPrompt); }, [initialPrompt]);
+
+  useEffect(() => {
+    AsyncStorage.getItem('goal-ai-chat-v1')
+      .then(raw => {
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.messages)) setMessages(saved.messages);
+        if (typeof saved.sessionId === 'string') setSessionId(saved.sessionId);
+      })
+      .catch(error => console.warn('Could not load chat history:', error))
+      .finally(() => setHistoryReady(true));
+  }, []);
+
+  useEffect(() => {
+    if (!historyReady) return;
+    AsyncStorage.setItem('goal-ai-chat-v1', JSON.stringify({ messages, sessionId }))
+      .catch(error => console.warn('Could not save chat history:', error));
+  }, [messages, sessionId, historyReady]);
 
   useEffect(() => {
     fetch(`${API_URL}/health`)
