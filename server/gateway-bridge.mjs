@@ -204,5 +204,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  process.stdout.write(`Goal backend listening on http://${HOST}:${PORT}\\n`);
+  process.stdout.write(`Goal backend listening on http://${HOST}:${PORT}\n`);
 });
