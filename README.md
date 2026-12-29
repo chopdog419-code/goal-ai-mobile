@@ -9,6 +9,7 @@ Goal AI is an Expo / React Native productivity and learning app for the Goal Jar
 - **Progress:** completion percentage, daily activity and a streak calculated from actual task completions.
 - **AI Goal Coach:** Bengali/English chat through the local Hermes Gateway bridge.
 - **Learning Hub:** a searchable 140-topic software engineering roadmap across seven learning paths. Selecting a topic prepares a focused lesson prompt for Goal Jarvis.
+- **Research Workspace:** submits research briefs to the configured Hermes runtime and instructs it to distinguish verified facts from inference and never invent citations.
 - **Voice Assistant:** accepts Android keyboard voice dictation and sends the transcribed text to Goal Jarvis. This is not native in-app recording or spoken TTS yet.
 - **Appointment Booking:** creates and stores appointment requests locally. Requests are not sent to a provider and are not confirmed bookings.
 - **Human Support:** stores support notes locally on the device. They are not delivered to a support team until a ticketing/email backend is connected.
