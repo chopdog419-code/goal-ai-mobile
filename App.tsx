@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import GoalChat from './src/GoalChat';
 import {
   SafeAreaView,
   ScrollView,
@@ -74,6 +75,8 @@ export default function App() {
           </View>
         </ScrollView>
 
+        {activeTab === 'চ্যাট' && <View style={styles.chatOverlay}><GoalChat /></View>}
+
         <View style={styles.bottomBar}>
           {['হোম', 'চ্যাট', 'প্রোফাইল'].map((tab) => (
             <Pressable key={tab} style={styles.tab} onPress={() => setActiveTab(tab)}>
@@ -122,6 +125,7 @@ const styles = StyleSheet.create({
   progressTrack: { height: 6, backgroundColor: '#29374A', borderRadius: 6, marginTop: 16, overflow: 'hidden' },
   progressFill: { width: '20%', height: 6, backgroundColor: '#63E6BE', borderRadius: 6 },
   progressFoot: { color: '#8290AA', fontSize: 10, marginTop: 8 },
+  chatOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 62, zIndex: 10 },
   bottomBar: { height: 62, borderTopWidth: 1, borderTopColor: '#1D2A3D', backgroundColor: '#0D1523', flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
   tab: { paddingHorizontal: 20, paddingVertical: 10 },
   tabText: { color: '#7F8DA3', fontSize: 12, fontWeight: '600' },
