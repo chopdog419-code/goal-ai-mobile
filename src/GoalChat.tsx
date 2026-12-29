@@ -29,7 +29,7 @@ export default function GoalChat({ initialPrompt = '' }: { initialPrompt?: strin
   useEffect(() => { if (initialPrompt) setDraft(initialPrompt); }, [initialPrompt]);
 
   useEffect(() => {
-    fetch(`${API_URL}/health`
+    fetch(`${API_URL}/health`)
       .then((response) => {
         if (!response.ok) throw new Error('Backend unavailable');
         return response.json();
