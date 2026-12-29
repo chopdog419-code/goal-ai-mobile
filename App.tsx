@@ -216,7 +216,9 @@ export default function App() {
     <>
       <View style={s.pageIntro}><Text style={s.pageTitle}>Profile</Text><Text style={s.pageSub}>Your personal space.</Text></View>
       <View style={[s.card,{alignItems:'center',padding:28}]}><View style={[s.avatar,{width:70,height:70,borderRadius:24,marginBottom:12}]}><Text style={{color:C.blue,fontSize:28,fontWeight:'900'}}>G</Text></View><Text style={s.whiteStrong}>Goal AI User</Text><Text style={s.mutedSmall}>Your goals, your journey.</Text></View>
-      {['Account settings','Notifications & reminders','Appearance','Privacy','Help & support'].map((x,i)=><View key={x} style={[s.card,s.menuRow]}><Text style={s.menuIcon}>{['⚙','🔔','◐','♢','?'][i]}</Text><Text style={s.taskTitle}>{x}</Text><Text style={s.chevron}>›</Text></View>)}
+      <Pressable style={[s.card,s.menuRow]} onPress={() => setTab('Support')}><Text style={s.menuIcon}>?</Text><Text style={s.taskTitle}>Help & support</Text><Text style={s.chevron}>›</Text></Pressable>
+      <Pressable style={[s.card,s.menuRow]} onPress={() => setTab('Learning')}><Text style={s.menuIcon}>▦</Text><Text style={s.taskTitle}>Learning Hub</Text><Text style={s.chevron}>›</Text></Pressable>
+      <View style={s.card}><Text style={s.taskTitle}>Your privacy</Text><Text style={s.mutedSmall}>Goals, progress, chat history, appointment requests and support notes are stored locally on this device. AI messages are processed by the Hermes runtime you configured.</Text></View>
       <Text style={s.footerNote}>GOAL AI • Build a life you’re proud of.</Text>
     </>
   );
