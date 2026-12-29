@@ -72,7 +72,7 @@ export default function GoalChat() {
           <Text style={styles.kicker}>GOAL JARVIS</Text>
           <Text style={styles.heading}>AI Chat</Text>
         </View>
-        <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>HERMES</Text></View>
+        <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText}>LOCAL BRIDGE</Text></View>
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
       <ScrollView
