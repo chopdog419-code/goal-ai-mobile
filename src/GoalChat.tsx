@@ -31,7 +31,7 @@ export default function GoalChat() {
         if (!response.ok) throw new Error('Backend unavailable');
         return response.json();
       })
-      .then((data) => setError(data.hermes === 'ready' ? '' : 'Hermes Gateway এখনো প্রস্তুত নয়।'))
+      .then((data) => setError(data.backend === 'ready' ? '' : 'Backend এখনো প্রস্তুত নয়।'))
       .catch(() => setError('Backend পাওয়া যাচ্ছে না। Termux-এ Goal backend চালু করুন।'));
   }, []);
 
