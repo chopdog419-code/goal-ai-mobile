@@ -1,35 +1,55 @@
 # Goal AI Mobile
 
-Expo / React Native mobile application for the Goal Jarvis project.
+Goal AI is an Expo / React Native productivity and learning app for the Goal Jarvis project.
 
-## Development
+## Included in the app
 
-Install dependencies with `npm install`, then start the Expo development server with `npx expo start`.
+- **Dashboard:** goal summary, task completion and a seven-day activity view.
+- **Goals:** create goals, track steps and keep data on the device.
+- **Progress:** completion percentage, daily activity and a streak calculated from actual task completions.
+- **AI Goal Coach:** Bengali/English chat through the local Hermes Gateway bridge.
+- **Learning Hub:** a searchable 140-topic software engineering roadmap across seven learning paths. Selecting a topic prepares a focused lesson prompt for Goal Jarvis.
+- **Voice Assistant:** accepts Android keyboard voice dictation and sends the transcribed text to Goal Jarvis. This is not native in-app recording or spoken TTS yet.
+- **Appointment Booking:** creates and stores appointment requests locally. Requests are not sent to a provider and are not confirmed bookings.
+- **Human Support:** stores support notes locally on the device. They are not delivered to a support team until a ticketing/email backend is connected.
+- **More tools:** navigation to Learning, Voice, Booking, Support, Progress and Profile.
 
-## Current status
+## Requirements
 
-- The Expo application scaffold is committed.
-- The 140-topic software engineering knowledge base and learning progress files are committed under `knowledge/`.
-- The Goal Jarvis dashboard and an in-app Bengali/English AI Chat screen are implemented.
-- A local Node bridge connects the mobile app to Hermes Gateway using one-time attach tickets held only by the backend. Research, voice, scheduling, and Google Workspace modules remain unimplemented.
-- Do not put API keys, OAuth secrets, or `.env` files in Git.
+- Node.js 22.13 or newer
+- Expo SDK 58 toolchain
+- Android device with the Goal AI app installed
+- Hermes CLI installed and authenticated in Termux for live AI chat
 
-## Architecture note
+## Android / Termux setup
 
-The mobile app should connect to a separately hosted, authenticated backend/Hermes runtime. Do not attempt to run the OpenJarvis Linux/macOS installer directly inside Android Termux.
-
-
-## Local Hermes backend (Android / Termux)
-
-The mobile app talks only to a loopback backend at `http://127.0.0.1:8765`. The backend stays on the Android device and keeps the one-time Hermes Gateway attach ticket out of the app.
-
-Requires Node.js 22.13 or newer (the current Expo SDK 58 toolchain also requires Node 22.13+). Start the bridge from Termux:
+From the project directory:
 
 ```sh
-cd ~/goal-ai-mobile
+npm ci
 npm run backend
 ```
 
-The bridge runs `hermes gateway attach --json --start` when a chat request arrives, opens the authenticated `hermes-gateway-v1` WebSocket, and uses `session.create` / `session.resume` plus `prompt.submit`. It binds only to `127.0.0.1`; do not expose this port to the public internet.
+Keep the backend process running in Termux. In another Termux session, start the Expo development server:
 
-Keep this process running while using AI Chat. The existing installed APK must be rebuilt after the current EAS build finishes to include the new chat screen. Do not stop an in-progress EAS build to apply these changes.
+```sh
+npx expo start
+```
+
+The app connects to `http://127.0.0.1:8765`. The bridge binds only to loopback and keeps the one-time Hermes Gateway attach ticket on the backend; do not expose this port to the public internet.
+
+## Build
+
+Use the existing EAS project and profiles in `eas.json`. A new Android build is required to include code changes in an installed APK. Do not interrupt an EAS build that is already running.
+
+## Integrations still required for a public production release
+
+The current repository does not contain credentials or a configured service for:
+- Native microphone capture and spoken AI responses
+- Sending appointment requests to a real booking provider
+- Delivering support tickets to a human support inbox
+- Google Workspace OAuth and API access
+- Push notifications and scheduled reminders
+- User accounts and encrypted cloud synchronization
+
+These services must be connected and tested before describing those capabilities as live. Never commit API keys, OAuth secrets, signing credentials or `.env` files.
