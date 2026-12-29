@@ -76,3 +76,11 @@ A production is complete only when:
 - A 480p draft was rendered (or the resolution limitation was disclosed) and reviewed.
 - The final render was approved, verified and delivered.
 - No upload or publication happened without explicit approval.
+
+## Free-generation-first policy
+
+- Default to free, open-source, locally runnable generation and rendering paths before considering paid hosted APIs. Do not spend credits or trigger paid jobs unless the user has explicitly approved the total cost for the batch.
+- Treat the projects documented in `docs/3d-video-rendering-sources.md` as candidate sources, not installed tools: Bob (MIT) may provide scriptable 3D assets/scenes and raea (FSL-1.1-ALv2) may provide GPU motion graphics/compositing. Check current upstream requirements, license conditions, OS/architecture and GPU compatibility before selecting either.
+- Prefer existing free assets, still-image generation available in the connected environment, FFmpeg and locally available ComfyUI workflows when they are actually installed and usable. Never claim a free/local tool is available until its runtime is verified.
+- If no free generator is available in the current runtime, prepare the storyboard and exact prompts first, then clearly identify the missing capability. Offer paid generation only as an optional path with the complete cost disclosed up front.
+- Do not describe a hosted free tier as unlimited or guaranteed. Check its current quota and terms before relying on it.
