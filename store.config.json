@@ -16,7 +16,9 @@
           "chat",
           "planner"
         ],
-        "marketingUrl": "https://youtube.com/@abulhossain-ls4cb"
+        "marketingUrl": "https://youtube.com/@abulhossain-ls4cb",
+        "supportUrl": "https://github.com/chopdog419-code/goal-ai-mobile/blob/main/SUPPORT.md",
+        "privacyPolicyUrl": "https://github.com/chopdog419-code/goal-ai-mobile/blob/main/PRIVACY.md"
       }
     }
   }
