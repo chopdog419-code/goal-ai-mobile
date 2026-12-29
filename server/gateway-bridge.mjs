@@ -73,6 +73,10 @@ function waitForCompletion(socket, sessionId, timeoutMs = 180000) {
         clearTimeout(timer);
         socket.removeEventListener('message', listener);
         const payload = params.payload || {};
+        if (payload.status === 'error') {
+          reject(new Error(payload.error || payload.text || 'Hermes agent error'));
+          return;
+        }
         resolve(payload.text || payload.content || params.text || 'উত্তর সম্পন্ন হয়েছে, কিন্তু টেক্সট পাওয়া যায়নি।');
       } else if (frame.method === 'error' || params.type === 'error' || params.type === 'message.error') {
         clearTimeout(timer);
