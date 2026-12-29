@@ -41,7 +41,7 @@ export default function App() {
               <Text style={styles.chatButtonText}>✦  AI চ্যাট শুরু করুন</Text>
               <Text style={styles.arrow}>→</Text>
             </Pressable>
-            <Text style={styles.note}>AI Chat এখন Hermes Gateway-এর সঙ্গে যুক্ত</Text>
+            <Text style={styles.note}>AI Chat-এর জন্য Termux Hermes bridge চালু করুন</Text>
           </View>
 
           <View style={styles.sectionHeading}>
@@ -69,7 +69,7 @@ export default function App() {
           <View style={styles.progressCard}>
             <Text style={styles.progressLabel}>PROJECT STATUS</Text>
             <Text style={styles.progressTitle}>Goal Jarvis তৈরি হচ্ছে</Text>
-            <Text style={styles.progressText}>প্রথম ধাপ: মোবাইল ড্যাশবোর্ড প্রস্তুত করা। AI Backend ও Hermes Gateway সংযোগ প্রস্তুত করা হয়েছে।</Text>
+            <Text style={styles.progressText}>প্রথম ধাপ: মোবাইল ড্যাশবোর্ড প্রস্তুত করা। AI Chat screen ও local Hermes Gateway bridge যুক্ত হয়েছে।</Text>
             <View style={styles.progressTrack}><View style={styles.progressFill} /></View>
             <Text style={styles.progressFoot}>ধাপে ধাপে নতুন ফিচার যোগ হবে</Text>
           </View>
