@@ -11,7 +11,7 @@ import {
 type Task = { id: string; title: string; done: boolean };
 type Goal = { id: string; title: string; category: string; color: string; tasks: Task[] };
 type ActivityDay = { date: string; count: number };
-const dateKey = (date: Date) => date.toISOString().slice(0, 10);
+const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const initialGoals: Goal[] = [
   { id: '1', title: 'Learn Software Development', category: 'Learning', color: '#75A7FF', tasks: [
