@@ -1,0 +1,108 @@
+name: Shot Director documentation CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".agents/skills/shot-director/**"
+      - "docs/Shot_Director_*.md"
+      - ".github/workflows/shot-director-docs.yml"
+  pull_request:
+    paths:
+      - ".agents/skills/shot-director/**"
+      - "docs/Shot_Director_*.md"
+      - ".github/workflows/shot-director-docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-shot-director-docs:
+    name: Validate skill and architecture
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate required files and content
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          required = {
+              ".agents/skills/shot-director/SKILL.md": [
+                  "name: shot-director",
+                  "User-facing input contract",
+                  "storyboard",
+                  "480p",
+                  "MCP",
+                  "approval",
+              ],
+              "docs/Shot_Director_Architecture_BN.md": [
+                  "Shot Director",
+                  "ComfyUI",
+                  "Calliope",
+                  "480p",
+                  "Hermes",
+                  "Termux",
+                  "YouTube",
+              ],
+              "docs/Shot_Director_Source_Map_and_Termux_MCP_BN.md": [
+                  "Hermes Agent",
+                  "OpenDirector",
+                  "ComfyUI",
+                  "Android",
+                  "MCP",
+                  "YouTube",
+              ],
+          }
+
+          errors = []
+          for filename, markers in required.items():
+              path = Path(filename)
+              if not path.is_file():
+                  errors.append(f"Missing required file: {filename}")
+                  continue
+              text = path.read_text(encoding="utf-8")
+              if not text.strip():
+                  errors.append(f"Empty file: {filename}")
+              if filename.endswith("SKILL.md"):
+                  if not text.startswith("---\\n") or text.count("---") < 2:
+                      errors.append("SKILL.md must contain YAML frontmatter")
+              for marker in markers:
+                  if marker.casefold() not in text.casefold():
+                      errors.append(f"{filename}: missing required marker {marker!r}")
+
+          if errors:
+              print("\\n".join(f"::error::{e}" for e in errors))
+              sys.exit(1)
+
+          print("PASS: required Shot Director files and architecture markers are present.")
+          PY
+
+      - name: Check Markdown whitespace
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          files = [
+              Path(".agents/skills/shot-director/SKILL.md"),
+              Path("docs/Shot_Director_Architecture_BN.md"),
+              Path("docs/Shot_Director_Source_Map_and_Termux_MCP_BN.md"),
+          ]
+          bad = []
+          for path in files:
+              for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                  if line.rstrip() != line:
+                      bad.append(f"{path}:{number}: trailing whitespace")
+          if bad:
+              raise SystemExit("\\n".join(bad))
+          print("PASS: no trailing whitespace in Shot Director Markdown files.")
+          PY
