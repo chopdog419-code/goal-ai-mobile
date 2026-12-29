@@ -10,7 +10,8 @@ Install dependencies with `npm install`, then start the Expo development server 
 
 - The Expo application scaffold is committed.
 - The 140-topic software engineering knowledge base and learning progress files are committed under `knowledge/`.
-- The current `App.tsx` is still the default Expo starter screen. AI chat, research, voice, scheduling, Google Workspace integration, and Hermes connectivity are not implemented yet.
+- The Goal Jarvis dashboard and an in-app Bengali/English AI Chat screen are implemented.
+- A local Node bridge connects the mobile app to Hermes Gateway using one-time attach tickets held only by the backend. Research, voice, scheduling, and Google Workspace modules remain unimplemented.
 - Do not put API keys, OAuth secrets, or `.env` files in Git.
 
 ## Architecture note
@@ -22,7 +23,7 @@ The mobile app should connect to a separately hosted, authenticated backend/Herm
 
 The mobile app talks only to a loopback backend at `http://127.0.0.1:8765`. The backend stays on the Android device and keeps the one-time Hermes Gateway attach ticket out of the app.
 
-Start the bridge from Termux:
+Requires Node.js 22.13 or newer (the current Expo SDK 58 toolchain also requires Node 22.13+). Start the bridge from Termux:
 
 ```sh
 cd ~/goal-ai-mobile
